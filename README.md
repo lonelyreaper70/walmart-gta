@@ -2,56 +2,68 @@
 
 > Welcome to the wrong side of town.
 
-A small, browser-based, 3D open-world sandbox for friends. The goal is to build a playful city to explore together, drive around, take on missions, and enjoy original arcade-style gameplay.
+A browser-based 3D open-world driving sandbox for friends. Explore an original city, cruise around, collect cash drops, and discover the neighbourhood.
 
-This is an independent fan-made project. It is not affiliated with Rockstar Games or Walmart, and it will use original branding, code, models, sounds, and other assets.
+This is an independent project with original branding and generated geometry. It is not affiliated with Rockstar Games or Walmart.
 
-## First playable version
+## Current playable prototype
 
-The first milestone is a **single-player vertical slice** that runs in a desktop browser:
+- Cinematic title screen with Play, Settings, and Credits.
+- Procedurally generated 3D city blocks, roads, buildings, sidewalks, and trees.
+- Third-person chase camera.
+- Arcade-style drivable car with steering, braking, and boost.
+- HUD with wallet, neighbourhood, speed, and an objective.
+- Collectible cash drops.
+- Pause and return-to-menu flow.
 
-- A cinematic title screen with Play, Settings, and Credits.
-- A small 3D city block with roads, buildings, and basic environment lighting.
-- A controllable third-person character and camera.
-- At least one drivable vehicle with basic arcade handling.
-- A simple HUD showing player status and in-game money.
-- A clear loading and pause flow.
+The current build is a small single-player prototype. It is not a finished open-world game; multiplayer, larger environments, missions, and persistence are future milestones.
 
-Multiplayer, a larger city, missions, progression, and additional gameplay systems come after this foundation is stable.
+## Technology
 
-## Planned technology
+- **Vite** — development server and production build.
+- **TypeScript** — game logic.
+- **Three.js** — 3D rendering and procedural environment.
 
-- **Vite** — local development server and build tooling.
-- **TypeScript** — application and game logic.
-- **Three.js** — 3D rendering.
-- **Rapier** — physics for movement and vehicles.
-- **WebSockets** — planned real-time multiplayer transport, once the single-player loop works.
+## Run locally
 
-Exact library versions and architecture will be recorded in the project as implementation begins.
+```bash
+npm install
+npm run dev
+```
 
-## Development principles
+Open the local URL printed by Vite. To make a production build:
 
-1. Build a small playable slice before expanding the map.
-2. Keep gameplay systems modular: world, player, vehicles, UI, audio, and networking.
-3. Prefer original or properly licensed assets.
-4. Keep performance suitable for ordinary desktop browsers.
-5. Make multiplayer a later milestone rather than blocking the first playable build.
+```bash
+npm run build
+npm run preview
+```
+
+## Controls
+
+| Input | Action |
+|---|---|
+| W / Up | Accelerate |
+| S / Down | Reverse |
+| A / Left | Steer left |
+| D / Right | Steer right |
+| Space | Brake |
+| Shift | Boost |
+| Esc | Pause / resume |
+| Mouse | Look around while pointer is locked |
 
 ## Roadmap
 
-- [x] Create the project repository and initial plan.
-- [ ] Add the Vite + TypeScript application scaffold.
-- [ ] Build the title screen and navigation.
-- [ ] Create the first 3D city block.
-- [ ] Add player movement and camera controls.
-- [ ] Add a drivable vehicle.
-- [ ] Add the first HUD and pause menu.
-- [ ] Prototype multiplayer after the core game loop is stable.
-
-## Local development
-
-The setup instructions will be added with the application scaffold.
+- [x] Repository brief and project structure.
+- [x] Vite + TypeScript + Three.js scaffold.
+- [x] Cinematic title screen and navigation.
+- [x] Procedural starter city.
+- [x] Arcade driving and chase camera.
+- [x] HUD, cash pickups, and pause menu.
+- [ ] Improved vehicle handling and world collisions.
+- [ ] Audio, minimap, and more city districts.
+- [ ] Mission and progression systems.
+- [ ] Multiplayer prototype after the single-player loop is stable.
 
 ## Project status
 
-**Phase 1 — Foundation and planning.** This repository currently contains the project brief; playable features are not implemented yet.
+**Phase 1 complete: first playable driving prototype committed.** The next step is testing the production build and connecting the Vercel project to this GitHub repository so pushes deploy automatically.
