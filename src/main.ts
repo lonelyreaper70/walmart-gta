@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import './style.css';
 
 const root = document.querySelector<HTMLDivElement>('#game-root')!;
@@ -45,6 +46,32 @@ const whiteMat = new THREE.MeshStandardMaterial({ color: 0xe5dfca, roughness: 0.
 const yellowMat = new THREE.MeshStandardMaterial({ color: 0xd7a64c, emissive: 0x5b3108, roughness: 0.5 });
 const city = new THREE.Group();
 scene.add(city);
+
+// Blender-authored assets are exported as GLB and loaded into the live Three.js scene.
+// The file is optional while the art pipeline is being built; missing files leave the
+// procedural city running normally.
+const blenderAssetLoader = new GLTFLoader();
+async function loadBlenderCityKit(){
+  const assetUrl='/models/blender/city-kit.glb';
+  try {
+    const response=await fetch(assetUrl,{method:'HEAD'});
+    if(!response.ok) return;
+    const gltf=await blenderAssetLoader.loadAsync(assetUrl);
+    const assetRoot=gltf.scene;
+    assetRoot.name='BlenderCityKit';
+    assetRoot.traverse(object=>{
+      if(object instanceof THREE.Mesh){
+        object.castShadow=true;
+        object.receiveShadow=true;
+      }
+    });
+    city.add(assetRoot);
+    console.info('[Walmart GTA] Blender city kit loaded.');
+  } catch(error) {
+    console.warn('[Walmart GTA] Blender asset could not be loaded; using procedural fallback.',error);
+  }
+}
+void loadBlenderCityKit();
 const buildingColliders: Array<{x:number;z:number;halfW:number;halfD:number}> = [];
 let crashCooldown = 0;
 
