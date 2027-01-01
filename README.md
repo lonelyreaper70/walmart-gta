@@ -49,7 +49,8 @@ npm run preview
 | Space | Brake |
 | Shift | Boost |
 | Esc | Pause / resume |
-| Mouse | Look around while pointer is locked |
+| Mouse | Click the game view to capture pointer; move to orbit camera |
+| Mouse wheel | Adjust chase-camera distance |
 
 ## Roadmap
 
@@ -59,11 +60,12 @@ npm run preview
 - [x] Procedural starter city.
 - [x] Arcade driving and chase camera.
 - [x] HUD, cash pickups, and pause menu.
-- [ ] Improved vehicle handling and world collisions.
+- [x] Basic building collision response and camera orbit/zoom.
+- [ ] Improved vehicle handling, suspension, and road-edge collision polish.
 - [ ] Audio, minimap, and more city districts.
 - [ ] Mission and progression systems.
 - [ ] Multiplayer prototype after the single-player loop is stable.
 
 ## Project status
 
-**Phase 1 complete: first playable driving prototype committed.** The next step is testing the production build and connecting the Vercel project to this GitHub repository so pushes deploy automatically.
+**Single-player prototype in active development.** Core driving, collectible pickups, a chase camera, and basic building collision response are implemented. This has not yet been validated in a production browser build; deployment and hands-on testing are still required.
