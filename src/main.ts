@@ -178,9 +178,42 @@ for(let bx=-3;bx<=2;bx++) for(let bz=-3;bz<=2;bz++){
     const offsetZ=(n===0?0:n===1?1:9)+(hash(bx,bz,n+30)-.5)*3;
     makeBuilding(cx+offsetX,cz+offsetZ,w,d,h,seed++,district);
   }
-  // Street trees and lamps sit on the pedestrian edge, never in the driving lanes.
+  // Give each block its own street-level identity: alleys, parking, loading bays and pocket plazas.
   makeStreetTree(cx-15,cz-15,.85); makeStreetTree(cx+15,cz+15,.85);
   if(hash(bx,bz,44)>.35) makeLamp(cx-17,cz+14,0);
+
+  const detailRoll=hash(bx,bz,61);
+  if(district==='market' && detailRoll>.28){
+    // Small pedestrian forecourt with paving bands and a central feature.
+    const plaza=new THREE.Group(); plaza.position.set(cx+13,0,cz-12); city.add(plaza);
+    box(plaza,10,.12,9,mat(0xb8ad99),0,.18,0);
+    for(let q=-3;q<=3;q+=2) box(plaza,.09,.025,8,whiteMat,q,.26,0);
+    const planter=box(plaza,2.4,.55,2.4,mat(0x536d4e),0,.48,0);
+    makeStreetTree(cx+13,cz-12,.62);
+  } else if(district==='residential' && detailRoll>.2){
+    // A small parking court, marked stalls and low perimeter hedge.
+    box(city,11,.12,8,mat(0x414747),cx+12,.13,cz+12);
+    for(let q=0;q<4;q++){
+      const px=cx+8+q*2.55;
+      box(city,.07,.035,6.2,whiteMat,px,.22,cz+12);
+    }
+    box(city,11,.65,.45,mat(0x526b4d),cx+12,.48,cz+7.7);
+  } else if(district==='industrial'){
+    // Loading apron and striped safety zone beside warehouses.
+    box(city,12,.12,8,mat(0x555b58),cx+12,.13,cz-12);
+    for(let q=0;q<5;q++){
+      const stripe=box(city,.22,.035,7,yellowMat,cx+7+q*2.3,.22,cz-12);
+      stripe.rotation.y=.28;
+    }
+    box(city,5,.65,1.0,mat(0x777b75),cx+12,.5,cz-7.3);
+  }
+  // Bollards and bins make sidewalks feel occupied, not like empty model scenery.
+  if(hash(bx,bz,73)>.45){
+    for(let q=0;q<3;q++){
+      const bollard=new THREE.Mesh(new THREE.CylinderGeometry(.13,.16,.8,8),mat(0x555956));
+      bollard.position.set(cx-17+q*1.1,.55,cz-16); bollard.castShadow=true; city.add(bollard);
+    }
+  }
 }
 // A large central green with paths, planted islands and a small civic pavilion.
 const park=new THREE.Group();park.position.set(-120,0,-72);city.add(park);
