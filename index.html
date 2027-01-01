@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#080a0d" />
+    <meta name="description" content="Walmart GTA — Welcome to the wrong side of town." />
+    <title>WALMART GTA — Wrong Side of Town</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Mono:wght@400;500&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <div id="app">
+      <div id="game-root"></div>
+      <div id="screen-effects"></div>
+      <main id="menu-screen" class="screen">
+        <div class="menu-top"><span class="eyebrow">A VERY UNOFFICIAL OPEN-WORLD EXPERIENCE</span><span class="build-tag">BUILD 0.1.0 · BETA</span></div>
+        <section class="hero">
+          <div class="hero-kicker"><span class="status-dot"></span> THE CITY IS YOURS(ISH)</div>
+          <h1 class="logo"><span>WALMART</span><span class="logo-outline">GTA</span></h1>
+          <p class="tagline">WELCOME TO THE <em>WRONG</em> SIDE OF TOWN.</p>
+          <div class="menu-actions">
+            <button class="menu-button primary" id="play-button"><span>▶</span> ENTER THE CITY</button>
+            <button class="menu-button" id="settings-button">SETTINGS <span>＋</span></button>
+            <button class="menu-button" id="credits-button">CREDITS <span>↗</span></button>
+          </div>
+          <p class="menu-footnote">NO PLAN. NO PARKING. QUESTIONABLE LIFE CHOICES.</p>
+        </section>
+        <div class="menu-bottom"><span>© 2027 WALMART GTA PROJECT</span><span>MADE FOR THE CREW · NOT AFFILIATED WITH ANY BRAND</span></div>
+      </main>
+      <section id="settings-panel" class="modal hidden">
+        <div class="modal-card"><button class="close-button" data-close>×</button><span class="eyebrow">TUNE YOUR EXPERIENCE</span><h2>SETTINGS</h2><label class="setting-row">Sound effects <input id="sound-toggle" type="checkbox" checked /></label><label class="setting-row">Camera sensitivity <input id="sensitivity" type="range" min="1" max="10" value="5" /></label><p class="small-note">Settings are local to this browser session.</p></div>
+      </section>
+      <section id="credits-panel" class="modal hidden">
+        <div class="modal-card"><button class="close-button" data-close>×</button><span class="eyebrow">THE PEOPLE RESPONSIBLE</span><h2>CREDITS</h2><p>WALMART GTA is an independent, original browser-game project made for friends.</p><p>Built with Three.js, TypeScript and Vite.</p><p class="small-note">Original project branding and assets. Not affiliated with Rockstar Games or Walmart.</p></div>
+      </section>
+      <section id="pause-panel" class="modal hidden">
+        <div class="modal-card"><span class="eyebrow">TAKE FIVE</span><h2>PAUSED</h2><p>The city can wait. Probably.</p><button class="menu-button primary" id="resume-button">BACK TO IT</button><button class="menu-button" id="quit-button">BACK TO MAIN MENU</button></div>
+      </section>
+      <div id="hud" class="hidden">
+        <div class="hud-top"><div class="hud-brand">W<span>GTA</span><small>FREE ROAM</small></div><div class="hud-stats"><div class="stat"><small>WALLET</small><strong id="money-value">$ 250</strong></div><div class="stat"><small>NEIGHBOURHOOD</small><strong id="district-value">DOWNTOWN</strong></div></div></div>
+        <div class="hud-bottom"><div class="objective"><span class="objective-icon">✦</span><div><small>YOUR FIRST ERRAND</small><strong id="objective-text">Find the glowing cash drops.</strong></div></div><div class="controls-hint"><kbd>W A S D</kbd> DRIVE <kbd>SPACE</kbd> BRAKE <kbd>SHIFT</kbd> BOOST <kbd>ESC</kbd> PAUSE</div></div>
+        <div id="toast" class="toast hidden"></div>
+        <div class="speedometer"><strong id="speed-value">000</strong><span>KM/H</span></div>
+        <div class="crosshair" aria-hidden="true"></div>
+      </div>
+      <div id="loading-screen" class="screen hidden"><div class="loading-mark">W<span>GTA</span></div><div class="loading-track"><i></i></div><p>GETTING THE CITY SORTED...</p></div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
