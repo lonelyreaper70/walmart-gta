@@ -52,58 +52,153 @@ function box(parent: THREE.Object3D, w: number, h: number, d: number, material: 
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
   mesh.position.set(x, y, z); mesh.castShadow = true; mesh.receiveShadow = true; parent.add(mesh); return mesh;
 }
-function makeBuilding(x: number, z: number, w: number, d: number, h: number, seed: number) {
-  const palette = [0x77736b,0x8b8276,0x646b6b,0x9b8b79,0x66656a,0xaaa08c];
+function makeBuilding(x: number, z: number, w: number, d: number, h: number, seed: number, district: string) {
+  const palettes: Record<string, number[]> = {
+    downtown: [0x666d70,0x777b7b,0x8c877e,0x5c666d,0x9b9589],
+    market: [0xb28c68,0x9b7559,0xc0a17a,0x81766a,0xa98a69],
+    residential: [0x9b9588,0xb0a28c,0x777f78,0x8d8b80,0xc0b39d],
+    industrial: [0x666c69,0x77766c,0x8c8373,0x596367,0x9a8c79],
+    civic: [0xaaa99d,0x8c9690,0xb8ad9a,0x777f7c]
+  };
+  const palette = palettes[district] ?? palettes.market;
   const body = new THREE.Group(); body.position.set(x, 0, z); city.add(body);
-  buildingColliders.push({x,z,halfW:w/2+1.5,halfD:d/2+1.5});
+  buildingColliders.push({x,z,halfW:w/2+1.25,halfD:d/2+1.25});
   const base = mat(palette[seed % palette.length]);
   box(body,w,h,d,base,0,h/2,0);
-  box(body,w+0.5,0.7,d+0.5,mat(0x48494a),0,h+0.35,0);
-  const floors = Math.max(2,Math.floor(h/3.3));
+  const roofMat = mat(district === 'industrial' ? 0x454b49 : 0x494b4b);
+  box(body,w+0.35,0.55,d+0.35,roofMat,0,h+0.28,0);
+  // A visible plinth and facade bands break up the plain-box silhouette.
+  box(body,w+0.12,0.55,d+0.12,mat(0x4a4b48),0,0.3,0);
+  const floors = Math.max(1,Math.floor((h-2.5)/3.2));
+  const cols = Math.max(2,Math.floor(w/2.8));
+  const windowMaterial = new THREE.MeshStandardMaterial({
+    color: seed%4===0 ? 0x9caeae : 0x34434a,
+    emissive: seed%4===0 ? 0x30291d : 0x101719,
+    roughness:.28, metalness:.22
+  });
   for(let floor=0;floor<floors;floor++){
-    const y=2+floor*3.1;
-    for(let col=0;col<Math.max(2,Math.floor(w/2.8));col++){
-      const wx=-w/2+1.3+col*((w-2.2)/Math.max(1,Math.floor(w/2.8)-1));
-      const windowMat = new THREE.MeshStandardMaterial({color:seed%3===0?0x9ba7a2:0x34434a,emissive:seed%3===0?0x282319:0x101719,roughness:.3,metalness:.2});
-      box(body,0.85,1.35,0.08,windowMat,wx,y,d/2+0.045);
-      box(body,0.85,1.35,0.08,windowMat,wx,y,-d/2-0.045);
+    const y=2.0+floor*3.15;
+    for(let col=0;col<cols;col++){
+      const wx=-w/2+1.2+col*((w-2.4)/Math.max(1,cols-1));
+      box(body,Math.min(1.0,w/cols*.55),1.35,.075,windowMaterial,wx,y,d/2+.045);
+      box(body,Math.min(1.0,w/cols*.55),1.35,.075,windowMaterial,wx,y,-d/2-.045);
+    }
+    const sideCols=Math.max(1,Math.floor(d/3.2));
+    for(let col=0;col<sideCols;col++){
+      const wz=-d/2+1.2+col*((d-2.4)/Math.max(1,sideCols-1));
+      box(body,.075,1.35,Math.min(1.0,d/sideCols*.55),windowMaterial,w/2+.045,y,wz);
+      box(body,.075,1.35,Math.min(1.0,d/sideCols*.55),windowMaterial,-w/2-.045,y,wz);
     }
   }
-  if(seed%4===0){box(body,w*.65,1.2,.25,mat(0xd5a36b),0,2,d/2+.15);}
+  if(district==='market' || district==='civic'){
+    const awning = new THREE.MeshStandardMaterial({color:seed%2?0xb95e43:0xd1aa6d,roughness:.8});
+    box(body,w*.78,.32,.9,awning,0,2.5,d/2+.42);
+    box(body,w*.78,.22,.9,mat(0x403b35),0,1.95,d/2+.42);
+  }
+  if(district==='industrial'){
+    box(body,w*.7,.8,d*.65,mat(0x454b4a),0,h+.7,0);
+    for(let i=0;i<3;i++) box(body,.35,1.2,.35,mat(0x77766e),-w*.28+i*w*.28,h+1.5,0);
+  } else if(seed%3===0){
+    box(body,w*.42,1.0,d*.38,mat(0x62635f),0,h+.75,0);
+  }
+  if(seed%5===0){
+    const signMat=new THREE.MeshStandardMaterial({color:0xe0b66f,emissive:0x5a3212,emissiveIntensity:.25});
+    box(body,w*.5,.48,.12,signMat,0,3.35,d/2+.12);
+  }
 }
 function makeTree(x:number,z:number){
   const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.22,.3,2.5,7),mat(0x594333));trunk.position.set(x,1.25,z);trunk.castShadow=true;city.add(trunk);
   const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.55,1),mat(0x526b4d));crown.position.set(x,3.1,z);crown.castShadow=true;city.add(crown);
 }
 function makeRoads(){
-  box(city,360,.2,360,groundMat,0,-.18,0);
-  for(let i=-2;i<=2;i++){
-    box(city,15,.12,360,roadMat,i*48,.02,0);
-    box(city,360,.12,15,roadMat,0,.02,i*48);
-    for(let k=-8;k<=8;k++){
-      box(city,.22,.025,3.5,yellowMat,i*48,.1,k*21);
-      box(city,3.5,.025,.22,yellowMat,k*21,.1,i*48);
+  box(city,380,.22,380,groundMat,0,-.2,0);
+  // Eight broad avenues form a legible street grid with proper sidewalks and medians.
+  for(let i=-3;i<=3;i++){
+    const p=i*48;
+    box(city,14,.14,380,roadMat,p,.02,0);
+    box(city,380,.14,14,roadMat,0,.02,p);
+    box(city,2.2,.2,380,sidewalkMat,p-8.1,.15,0);
+    box(city,2.2,.2,380,sidewalkMat,p+8.1,.15,0);
+    box(city,380,.2,2.2,sidewalkMat,0,.15,p-8.1);
+    box(city,380,.2,2.2,sidewalkMat,0,.15,p+8.1);
+    // Dashed lane dividers and double-yellow centre lines.
+    for(let k=-18;k<=18;k++){
+      box(city,.13,.025,3.0,whiteMat,p-3.6,.11,k*10);
+      box(city,.13,.025,3.0,whiteMat,p+3.6,.11,k*10);
+      box(city,3.0,.025,.13,whiteMat,k*10,.11,p-3.6);
+      box(city,3.0,.025,.13,whiteMat,k*10,.11,p+3.6);
     }
-    box(city,2,.2,360,sidewalkMat,i*48-9,.15,0);
-    box(city,2,.2,360,sidewalkMat,i*48+9,.15,0);
-    box(city,360,.2,2,sidewalkMat,0,.15,i*48-9);
-    box(city,360,.2,2,sidewalkMat,0,.15,i*48+9);
+    box(city,.16,.035,380,yellowMat,p,.12,0);
+    box(city,380,.035,.16,yellowMat,0,.12,p);
+  }
+  // Crosswalks at every junction make intersections read as actual city streets.
+  for(let x=-3;x<=3;x++) for(let z=-3;z<=3;z++){
+    const cx=x*48, cz=z*48;
+    for(let n=-3;n<=3;n++){
+      box(city,1.0,.035,.34,whiteMat,cx+n*1.45,.13,cz-8.1);
+      box(city,1.0,.035,.34,whiteMat,cx+n*1.45,.13,cz+8.1);
+      box(city,.34,.035,1.0,whiteMat,cx-8.1,.13,cz+n*1.45);
+      box(city,.34,.035,1.0,whiteMat,cx+8.1,.13,cz+n*1.45);
+    }
   }
 }
 makeRoads();
 let seed=1;
-for(let x=-2;x<=2;x++) for(let z=-2;z<=2;z++){
-  if(x===0||z===0) continue;
-  const bx=x*48+(x>0?-13:13), bz=z*48+(z>0?-13:13);
-  makeBuilding(bx,bz,18+(seed%3)*3,18+((seed+1)%3)*3,14+(seed%5)*5,seed++);
-  makeTree(x*48+(x>0?-7:7),z*48+(z>0?-7:7));
+function hash(a:number,b:number,c:number){const v=Math.sin(a*127.1+b*311.7+c*74.7)*43758.5453;return v-Math.floor(v);}
+function makeStreetTree(x:number,z:number,scale=1){
+  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.16*scale,.23*scale,2.0*scale,7),mat(0x594333));
+  trunk.position.set(x,1.0*scale,z);trunk.castShadow=true;city.add(trunk);
+  const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.15*scale,1),mat(0x526b4d));
+  crown.position.set(x,2.55*scale,z);crown.castShadow=true;city.add(crown);
 }
-for(let i=0;i<22;i++){
-  const x=(Math.random()-.5)*310,z=(Math.random()-.5)*310;
-  if(Math.abs(x%48)<12||Math.abs(z%48)<12) continue;
-  makeTree(x,z);
+function makeLamp(x:number,z:number,rot=0){
+  const pole=mat(0x343a3b), glow=new THREE.MeshStandardMaterial({color:0xffe2ad,emissive:0xffc477,emissiveIntensity:1.1});
+  const p=new THREE.Group();p.position.set(x,0,z);p.rotation.y=rot;city.add(p);
+  const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.09,.13,5.2,7),pole);shaft.position.y=2.6;p.add(shaft);
+  const arm=box(p,1.0,.12,.12,pole,.45,5.05,0);arm.rotation.z=-.12;
+  const head=box(p,.55,.18,.35,glow,.88,4.98,0);head.castShadow=false;
 }
-
+for(let bx=-3;bx<=2;bx++) for(let bz=-3;bz<=2;bz++){
+  const cx=bx*48+24, cz=bz*48+24;
+  const dist=Math.hypot(cx,cz);
+  let district='market';
+  if(dist<72) district='downtown';
+  else if(cx>45 && bz<1) district='industrial';
+  else if(cz>55) district='residential';
+  else if(cx<-50 && cz<0) district='civic';
+  // A few carefully composed buildings per block, with courtyards and irregular footprints.
+  const count=district==='downtown'?3:(district==='industrial'?2:2+(Math.floor(hash(bx,bz,3)*2)));
+  for(let n=0;n<count;n++){
+    const w=district==='downtown'?10+hash(bx,bz,n+1)*5:10+hash(bx,bz,n+1)*7;
+    const d=district==='industrial'?13+hash(bx,bz,n+8)*6:10+hash(bx,bz,n+8)*7;
+    const h=district==='downtown'?27+hash(bx,bz,n+15)*28:
+      district==='industrial'?9+hash(bx,bz,n+15)*8:
+      district==='residential'?8+hash(bx,bz,n+15)*8:11+hash(bx,bz,n+15)*13;
+    const offsetX=(n===0?-8:n===1?8:0)+(hash(bx,bz,n+22)-.5)*3;
+    const offsetZ=(n===0?0:n===1?1:9)+(hash(bx,bz,n+30)-.5)*3;
+    makeBuilding(cx+offsetX,cz+offsetZ,w,d,h,seed++,district);
+  }
+  // Street trees and lamps sit on the pedestrian edge, never in the driving lanes.
+  makeStreetTree(cx-15,cz-15,.85); makeStreetTree(cx+15,cz+15,.85);
+  if(hash(bx,bz,44)>.35) makeLamp(cx-17,cz+14,0);
+}
+// A large central green with paths, planted islands and a small civic pavilion.
+const park=new THREE.Group();park.position.set(-120,0,-72);city.add(park);
+box(park,30,.18,30,mat(0x4f694d),0,.05,0);
+for(let i=-1;i<=1;i++){
+  box(park,2.2,.06,30,mat(0xb8ad94),i*9,.18,0);
+  box(park,30,.06,2.2,mat(0xb8ad94),0,.19,i*9);
+}
+for(const [x,z] of [[-11,-11],[11,-11],[-11,11],[11,11],[0,0]] as number[][]) makeStreetTree(-120+x,-72+z,1.05);
+const pavilion=box(park,7,3.2,6,mat(0xb9a98d),0,1.8,0);
+box(park,8,.35,7,mat(0x454a45),0,3.55,0);
+// Industrial loading yard and tanks create a district silhouette distinct from downtown.
+for(let i=0;i<3;i++){
+  const tank=new THREE.Mesh(new THREE.CylinderGeometry(3.2,3.2,7,12),mat(0x7c8580));
+  tank.position.set(115+i*13,3.5,-112);tank.castShadow=true;city.add(tank);
+  const cap=new THREE.Mesh(new THREE.CylinderGeometry(3.25,3.25,.45,12),mat(0x505b58));
+  cap.position.set(115+i*13,7.15,-112);city.add(cap);
+}
 // A simple original arcade car: all geometry is generated locally.
 const car = new THREE.Group();
 const carPaint = new THREE.MeshStandardMaterial({color:0xb65b37,metalness:.48,roughness:.34});
