@@ -112,34 +112,82 @@ function makeTree(x:number,z:number){
 }
 function makeRoads(){
   box(city,380,.22,380,groundMat,0,-.2,0);
-  // Eight broad avenues form a legible street grid with proper sidewalks and medians.
+
+  // Subtle procedural asphalt grain: enough texture to stop the streets reading as flat black slabs.
+  const asphaltCanvas=document.createElement('canvas');
+  asphaltCanvas.width=asphaltCanvas.height=256;
+  const ctx=asphaltCanvas.getContext('2d')!;
+  ctx.fillStyle='#292c2d';ctx.fillRect(0,0,256,256);
+  let noise=9187;
+  for(let i=0;i<5200;i++){
+    noise=(noise*1664525+1013904223)>>>0;
+    const x=noise&255;
+    noise=(noise*1664525+1013904223)>>>0;
+    const y=noise&255;
+    const v=32+(noise%35);
+    ctx.fillStyle='rgba('+v+','+v+','+v+',0.16)';
+    ctx.fillRect(x,y,1+(noise%2),1);
+  }
+  const asphaltTexture=new THREE.CanvasTexture(asphaltCanvas);
+  asphaltTexture.wrapS=asphaltTexture.wrapT=THREE.RepeatWrapping;
+  asphaltTexture.repeat.set(5,5);
+  asphaltTexture.colorSpace=THREE.SRGBColorSpace;
+  const asphalt=new THREE.MeshStandardMaterial({color:0xffffff,map:asphaltTexture,roughness:.96});
+  const curbMat=mat(0x77766f), pavementMat=mat(0xaaa69b), edgeLine=new THREE.MeshStandardMaterial({color:0xc9c8bd,roughness:.8});
+  const centerYellow=new THREE.MeshStandardMaterial({color:0xe0b64f,roughness:.75});
+  const dashMat=new THREE.MeshStandardMaterial({color:0xe8e5d9,roughness:.8});
+
+  // Seven avenues, now narrower and calmer, with a consistent two-way street profile.
   for(let i=-3;i<=3;i++){
     const p=i*48;
-    box(city,14,.14,380,roadMat,p,.02,0);
-    box(city,380,.14,14,roadMat,0,.02,p);
-    box(city,2.2,.2,380,sidewalkMat,p-8.1,.15,0);
-    box(city,2.2,.2,380,sidewalkMat,p+8.1,.15,0);
-    box(city,380,.2,2.2,sidewalkMat,0,.15,p-8.1);
-    box(city,380,.2,2.2,sidewalkMat,0,.15,p+8.1);
-    // Dashed lane dividers and double-yellow centre lines.
+    box(city,12,.16,380,asphalt,p,.02,0);
+    box(city,380,.16,12,asphalt,0,.02,p);
+
+    // Continuous sidewalks and raised curbs.
+    box(city,2.6,.24,380,pavementMat,p-7.45,.17,0);
+    box(city,2.6,.24,380,pavementMat,p+7.45,.17,0);
+    box(city,380,.24,2.6,pavementMat,0,.17,p-7.45);
+    box(city,380,.24,2.6,pavementMat,0,.17,p+7.45);
+    box(city,.32,.34,380,curbMat,p-6.12,.23,0);
+    box(city,.32,.34,380,curbMat,p+6.12,.23,0);
+    box(city,380,.34,.32,curbMat,0,.23,p-6.12);
+    box(city,380,.34,.32,curbMat,0,.23,p+6.12);
+
+    // Proper centre separation and restrained edge lines; no confusing extra lane stripes.
+    box(city,.13,.028,380,centerYellow,p-.14,.115,0);
+    box(city,.13,.028,380,centerYellow,p+.14,.115,0);
+    box(city,380,.028,.13,centerYellow,0,.115,p-.14);
+    box(city,380,.028,.13,centerYellow,0,.115,p+.14);
+    box(city,.10,.025,380,edgeLine,p-5.55,.115,0);
+    box(city,.10,.025,380,edgeLine,p+5.55,.115,0);
+    box(city,380,.025,.10,edgeLine,0,.115,p-5.55);
+    box(city,380,.025,.10,edgeLine,0,.115,p+5.55);
+
+    // Short broken lane guidance marks, kept well away from intersections.
     for(let k=-18;k<=18;k++){
-      box(city,.13,.025,3.0,whiteMat,p-3.6,.11,k*10);
-      box(city,.13,.025,3.0,whiteMat,p+3.6,.11,k*10);
-      box(city,3.0,.025,.13,whiteMat,k*10,.11,p-3.6);
-      box(city,3.0,.025,.13,whiteMat,k*10,.11,p+3.6);
+      const along=k*10;
+      if(Math.abs(along%48)<12) continue;
+      box(city,.09,.022,2.1,dashMat,p-3.0,.12,along);
+      box(city,.09,.022,2.1,dashMat,p+3.0,.12,along);
+      box(city,2.1,.022,.09,dashMat,along,.12,p-3.0);
+      box(city,2.1,.022,.09,dashMat,along,.12,p+3.0);
     }
-    box(city,.16,.035,380,yellowMat,p,.12,0);
-    box(city,380,.035,.16,yellowMat,0,.12,p);
   }
-  // Crosswalks at every junction make intersections read as actual city streets.
-  for(let x=-3;x<=3;x++) for(let z=-3;z<=3;z++){
-    const cx=x*48, cz=z*48;
+
+  // Clean intersection geometry: zebra crossings, stop bars and corner curb returns.
+  for(let ix=-3;ix<=3;ix++) for(let iz=-3;iz<=3;iz++){
+    const cx=ix*48,cz=iz*48;
     for(let n=-3;n<=3;n++){
-      box(city,1.0,.035,.34,whiteMat,cx+n*1.45,.13,cz-8.1);
-      box(city,1.0,.035,.34,whiteMat,cx+n*1.45,.13,cz+8.1);
-      box(city,.34,.035,1.0,whiteMat,cx-8.1,.13,cz+n*1.45);
-      box(city,.34,.035,1.0,whiteMat,cx+8.1,.13,cz+n*1.45);
+      const offset=n*1.55;
+      box(city,.95,.025,.32,dashMat,cx+offset,.13,cz-7.0);
+      box(city,.95,.025,.32,dashMat,cx+offset,.13,cz+7.0);
+      box(city,.32,.025,.95,dashMat,cx-7.0,.13,cz+offset);
+      box(city,.32,.025,.95,dashMat,cx+7.0,.13,cz+offset);
     }
+    box(city,11.4,.025,.22,edgeLine,cx,.13,cz-9.0);
+    box(city,11.4,.025,.22,edgeLine,cx,.13,cz+9.0);
+    box(city,.22,.025,11.4,edgeLine,cx-9.0,.13,cz);
+    box(city,.22,.025,11.4,edgeLine,cx+9.0,.13,cz);
   }
 }
 makeRoads();
