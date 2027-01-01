@@ -45,6 +45,8 @@ const whiteMat = new THREE.MeshStandardMaterial({ color: 0xe5dfca, roughness: 0.
 const yellowMat = new THREE.MeshStandardMaterial({ color: 0xd7a64c, emissive: 0x5b3108, roughness: 0.5 });
 const city = new THREE.Group();
 scene.add(city);
+const buildingColliders: Array<{x:number;z:number;halfW:number;halfD:number}> = [];
+let crashCooldown = 0;
 
 function box(parent: THREE.Object3D, w: number, h: number, d: number, material: THREE.Material, x: number, y: number, z: number) {
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
@@ -53,6 +55,7 @@ function box(parent: THREE.Object3D, w: number, h: number, d: number, material: 
 function makeBuilding(x: number, z: number, w: number, d: number, h: number, seed: number) {
   const palette = [0x77736b,0x8b8276,0x646b6b,0x9b8b79,0x66656a,0xaaa08c];
   const body = new THREE.Group(); body.position.set(x, 0, z); city.add(body);
+  buildingColliders.push({x,z,halfW:w/2+1.5,halfD:d/2+1.5});
   const base = mat(palette[seed % palette.length]);
   box(body,w,h,d,base,0,h/2,0);
   box(body,w+0.5,0.7,d+0.5,mat(0x48494a),0,h+0.35,0);
@@ -126,11 +129,15 @@ const pickupMat=new THREE.MeshStandardMaterial({color:0x9ee56d,emissive:0x477b1d
 for(let i=0;i<14;i++){
   const p=new THREE.Group();const ring=new THREE.Mesh(new THREE.TorusGeometry(.85,.12,8,24),pickupMat);ring.rotation.x=Math.PI/2;p.add(ring);
   const gem=new THREE.Mesh(new THREE.OctahedronGeometry(.38),pickupMat);gem.position.y=.2;p.add(gem);
-  const angle=i*2.399, radius=32+(i%4)*22;p.position.set(Math.cos(angle)*radius,.9,Math.sin(angle)*radius);scene.add(p);pickups.push({mesh:p,active:true});
+  const roadIndex = (i % 5) - 2;
+  const lane = i % 2 === 0;
+  const along = -135 + i * 20;
+  p.position.set(lane ? roadIndex * 48 : along, .9, lane ? along : roadIndex * 48);
+  scene.add(p);pickups.push({mesh:p,active:true});
 }
 
 const keys=new Set<string>();
-let running=false,paused=false,money=250,speed=0,heading=0,toastTimer=0;
+let running=false,paused=false,money=250,speed=0,heading=0;
 let cameraSensitivity=0.005;
 let lastTime=performance.now();
 let elapsed=0;
@@ -142,7 +149,7 @@ function startGame(){
   menu.classList.add('hidden');closePanels();loading.classList.remove('hidden');
   window.setTimeout(()=>{loading.classList.add('hidden');hud.classList.remove('hidden');running=true;paused=false;lastTime=performance.now();showToast('WELCOME TO THE WRONG SIDE OF TOWN.');},650);
 }
-function quitGame(){running=false;paused=false;hud.classList.add('hidden');pausePanel.classList.add('hidden');menu.classList.remove('hidden');}
+function quitGame(){running=false;paused=false;speed=0;car.position.set(0,0,8);heading=0;cameraYaw=0;money=250;moneyValue.textContent='$ 250';pickups.forEach(p=>{if(!p.active){p.active=true;scene.add(p.mesh);}});objectiveText.textContent='Find the glowing cash drops.';hud.classList.add('hidden');pausePanel.classList.add('hidden');menu.classList.remove('hidden');}
 document.querySelector('#play-button')!.addEventListener('click',startGame);
 document.querySelector('#settings-button')!.addEventListener('click',()=>openPanel(settingsPanel));
 document.querySelector('#credits-button')!.addEventListener('click',()=>openPanel(creditsPanel));
@@ -155,7 +162,10 @@ addEventListener('keydown',e=>{keys.add(e.code);if(e.code==='Escape'&&running){p
 addEventListener('keyup',e=>keys.delete(e.code));
 addEventListener('blur',()=>keys.clear());
 renderer.domElement.addEventListener('click',()=>{if(running&&!paused)renderer.domElement.requestPointerLock?.();});
-addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement&&running&&!paused)heading-=e.movementX*cameraSensitivity;});
+let cameraYaw = 0;
+let cameraDistance = 10;
+addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement&&running&&!paused)cameraYaw-=e.movementX*cameraSensitivity;});
+addEventListener('wheel',e=>{if(running&&!paused)cameraDistance=THREE.MathUtils.clamp(cameraDistance+Math.sign(e.deltaY)*.8,6,17);},{passive:true});
 
 function update(dt:number){
   if(!running||paused)return;
@@ -172,9 +182,17 @@ function update(dt:number){
   heading+=steering*dt*(.8+Math.min(Math.abs(speed)/18,1.4))*(speed<0?-1:1);
   car.rotation.y=heading;
   const forward=new THREE.Vector3(Math.sin(heading),0,Math.cos(heading));
+  const previousPosition = car.position.clone();
   car.position.addScaledVector(forward,speed*dt);
   car.position.x=THREE.MathUtils.clamp(car.position.x,-170,170);
   car.position.z=THREE.MathUtils.clamp(car.position.z,-170,170);
+  const hit = buildingColliders.some(b => Math.abs(car.position.x-b.x) < b.halfW && Math.abs(car.position.z-b.z) < b.halfD);
+  if(hit){
+    car.position.copy(previousPosition);
+    if(Math.abs(speed)>3 && crashCooldown<=0){showToast('THUNK. WATCH THE ROAD.');crashCooldown=.8;}
+    speed *= -.16;
+  }
+  crashCooldown=Math.max(0,crashCooldown-dt);
   wheels.forEach(w=>{w.rotation.x+=speed*dt*1.9;});
   elapsed+=dt;
   pickups.forEach(p=>{
@@ -182,9 +200,10 @@ function update(dt:number){
     p.mesh.rotation.y+=dt*1.2;p.mesh.position.y=.9+Math.sin(elapsed*2+p.mesh.position.x)*.18;
     if(p.mesh.position.distanceTo(car.position)<3.2){p.active=false;scene.remove(p.mesh);money+=100;moneyValue.textContent='$ '+money.toLocaleString('en-US');objectiveText.textContent='Nice. Find another green drop.';showToast('+$100  —  POCKETED.');}
   });
-  const desired=new THREE.Vector3(car.position.x-forward.x*10,car.position.y+6.2,car.position.z-forward.z*10);
+  const cameraAngle = heading + cameraYaw;
+  const desired=new THREE.Vector3(car.position.x-Math.sin(cameraAngle)*cameraDistance,car.position.y+cameraDistance*.58,car.position.z-Math.cos(cameraAngle)*cameraDistance);
   camera.position.lerp(desired,1-Math.pow(.001,dt));
-  camera.lookAt(car.position.x,car.position.y+1.1,car.position.z);
+  camera.lookAt(car.position.x,car.position.y+1.15,car.position.z);
   speedValue.textContent=String(Math.round(Math.abs(speed)*3.6)).padStart(3,'0');
   const block=Math.round(car.position.x/48),blockZ=Math.round(car.position.z/48);
   districtValue.textContent=(Math.abs(block)+Math.abs(blockZ)>3)?'THE OUTSKIRTS':(Math.abs(block)+Math.abs(blockZ)>1?'EAST MARKET':'DOWNTOWN');
